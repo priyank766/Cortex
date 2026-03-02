@@ -1,0 +1,734 @@
+import { useState, useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import './index.css';
+import { useWebSocket } from './hooks/useWebSocket';
+import { selectFolder, browseFolder, previewFile, getDrives } from './utils/api';
+
+// ──────────────────── Clean SVG Icons ────────────────────
+
+function IconSend(props) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </svg>
+  );
+}
+
+function IconFolder(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
+function IconFile(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><polyline points="13 2 13 9 20 9" />
+    </svg>
+  );
+}
+
+function IconTerminal(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+    </svg>
+  );
+}
+
+function IconCheck(props) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+function IconX(props) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+  );
+}
+
+function IconAlert(props) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  );
+}
+
+function IconSearch(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </svg>
+  );
+}
+
+function IconEdit(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </svg>
+  );
+}
+
+function IconPlus(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
+
+function IconStop(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </svg>
+  );
+}
+
+function IconLoader(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="icon-spin" {...props}>
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+  );
+}
+
+function IconConnect(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  );
+}
+
+function IconChevronRight(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  );
+}
+
+function IconChevronUp(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <polyline points="18 15 12 9 6 15" />
+    </svg>
+  );
+}
+
+function IconHardDrive(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <line x1="22" y1="12" x2="2" y2="12" /><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /><line x1="6" y1="16" x2="6.01" y2="16" /><line x1="10" y1="16" x2="10.01" y2="16" />
+    </svg>
+  );
+}
+
+// ──────────────────── Main App ────────────────────
+
+export default function App() {
+  const {
+    connected,
+    messages,
+    isThinking,
+    isStreaming,
+    steps,
+    approvalRequest,
+    changedFiles,
+    sendMessage,
+    sendApproval,
+    cancelAgent,
+    clearMessages,
+  } = useWebSocket();
+
+  const [workingDir, setWorkingDir] = useState('');
+  const [folderConnected, setFolderConnected] = useState(false);
+  const [folderInfo, setFolderInfo] = useState(null);
+  const [folderError, setFolderError] = useState('');
+  const [fileTree, setFileTree] = useState([]);
+  const [previewData, setPreviewData] = useState(null);
+  const [showFolderBrowser, setShowFolderBrowser] = useState(false);
+
+  const handleConnectFolder = async (path) => {
+    const folderPath = path || workingDir.trim();
+    if (!folderPath) return;
+    setFolderError('');
+    try {
+      const info = await selectFolder(folderPath);
+      if (info.error) {
+        setFolderError(info.error);
+        setFolderConnected(false);
+        return;
+      }
+      setWorkingDir(info.path);
+      setFolderInfo(info);
+      setFolderConnected(true);
+      setShowFolderBrowser(false);
+      const tree = await browseFolder(info.path);
+      if (tree.items) setFileTree(tree.items);
+    } catch {
+      setFolderError('Failed to connect to folder');
+    }
+  };
+
+  const handleFileClick = async (path) => {
+    if (!folderInfo) return;
+    try {
+      const data = await previewFile(path, folderInfo.path);
+      if (!data.error) setPreviewData(data);
+    } catch (err) {
+      console.error('Preview failed:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (folderInfo && changedFiles.length > 0) {
+      browseFolder(folderInfo.path).then(tree => {
+        if (tree.items) setFileTree(tree.items);
+      });
+    }
+  }, [changedFiles, folderInfo]);
+
+  return (
+    <div className="app-layout">
+      {/* ═══ Left Sidebar ═══ */}
+      <aside className="sidebar-left">
+        <div className="sidebar-header">
+          <div className="logo">
+            <div className="logo-icon">C</div>
+            <h1>Cortex</h1>
+          </div>
+        </div>
+
+        <div className="folder-selector">
+          <label>Working Directory</label>
+          <button className="btn-browse" onClick={() => setShowFolderBrowser(true)}>
+            <IconFolder />
+            <span className="btn-browse-text">
+              {folderConnected ? workingDir.split(/[/\\]/).pop() || workingDir : 'Browse folder...'}
+            </span>
+            <IconChevronRight />
+          </button>
+          {folderInfo && (
+            <div className="folder-info">
+              <IconCheck /> {folderInfo.file_count} files ({folderInfo.total_size_mb} MB)
+            </div>
+          )}
+          {folderError && (
+            <div className="folder-info error">
+              <IconX /> {folderError}
+            </div>
+          )}
+        </div>
+
+        <div className="file-tree">
+          {fileTree.length === 0 && folderConnected && (
+            <div style={{ padding: '12px 16px', fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
+              Empty directory
+            </div>
+          )}
+          {fileTree.map((item, i) => {
+            const isModified = changedFiles.some(f =>
+              f.path.replace(/\\/g, '/').endsWith(item.name)
+            );
+            return (
+              <button
+                key={i}
+                className={`file-tree-item ${isModified ? 'modified' : ''}`}
+                onClick={() => !item.is_dir && handleFileClick(item.path)}
+              >
+                <span className="icon">
+                  {item.is_dir ? <IconFolder /> : <IconFile />}
+                </span>
+                <span>{item.name}</span>
+                {isModified && (
+                  <span className="file-modified-dot" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="sidebar-footer">
+          <button className="btn btn-ghost btn-sm" onClick={clearMessages} style={{ width: '100%' }}>
+            <IconPlus /> New Conversation
+          </button>
+        </div>
+      </aside>
+
+      {/* ═══ Center: Chat Panel ═══ */}
+      <main className="main-panel">
+        <ChatPanel
+          messages={messages}
+          isThinking={isThinking}
+          isStreaming={isStreaming}
+          connected={connected}
+          folderConnected={folderConnected}
+          workingDir={folderInfo?.path || ''}
+          sendMessage={sendMessage}
+          cancelAgent={cancelAgent}
+        />
+      </main>
+
+      {/* ═══ Right Sidebar ═══ */}
+      <aside className="sidebar-right">
+        <div className="sidebar-section">
+          <div className="sidebar-section-title">Task Progress</div>
+          {steps.length === 0 ? (
+            <p className="sidebar-empty">No active tasks</p>
+          ) : (
+            <div className="step-list">
+              {steps.map((step, i) => (
+                <div key={i} className="step-item">
+                  <div className={`step-icon ${step.status}`}>
+                    {step.status === 'done' && <IconCheck />}
+                    {step.status === 'failed' && <IconX />}
+                    {step.status === 'running' && <IconLoader />}
+                  </div>
+                  <span>{step.description}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="sidebar-section">
+          <div className="sidebar-section-title">Artifacts</div>
+          {changedFiles.length === 0 ? (
+            <p className="sidebar-empty">No files modified yet</p>
+          ) : (
+            <div className="artifact-list">
+              {changedFiles.map((file, i) => {
+                const name = file.path.split(/[/\\]/).pop();
+                return (
+                  <button
+                    key={i}
+                    className="artifact-item"
+                    onClick={() => handleFileClick(file.path)}
+                  >
+                    <span className="artifact-icon">
+                      {file.action === 'write' ? <IconFile /> : <IconEdit />}
+                    </span>
+                    <span className="artifact-name">{name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* ═══ Approval Modal ═══ */}
+      {approvalRequest && (
+        <div className="approval-overlay">
+          <div className="approval-card">
+            <h3><IconAlert style={{ color: 'var(--warning)' }} /> Command Approval Required</h3>
+            <p className="approval-desc">
+              The agent wants to execute the following command in your workspace:
+            </p>
+            <div className="command-preview">
+              <code>{approvalRequest.command}</code>
+            </div>
+            <div className="command-meta">
+              <span>Directory:</span> {approvalRequest.working_directory}
+            </div>
+            <div className="approval-actions">
+              <button className="btn btn-ghost" onClick={() => sendApproval(false)}>
+                Deny
+              </button>
+              <button className="btn btn-success" onClick={() => sendApproval(true)}>
+                <IconCheck /> Approve
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ File Preview Modal ═══ */}
+      {previewData && (
+        <div className="file-preview-overlay" onClick={() => setPreviewData(null)}>
+          <div className="file-preview-card" onClick={e => e.stopPropagation()}>
+            <div className="file-preview-header">
+              <h3><IconFile style={{ marginRight: 8 }} /> {previewData.name}</h3>
+              <button className="btn btn-ghost btn-sm" onClick={() => setPreviewData(null)}>
+                <IconX />
+              </button>
+            </div>
+            <div className="file-preview-content">{previewData.content}</div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ Folder Browser Modal ═══ */}
+      {showFolderBrowser && (
+        <FolderBrowserModal
+          onSelect={handleConnectFolder}
+          onClose={() => setShowFolderBrowser(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+
+// ──────────────────── Chat Panel Component ────────────────────
+
+function ChatPanel({ messages, isThinking, isStreaming, connected, folderConnected, workingDir, sendMessage, cancelAgent }) {
+  const [input, setInput] = useState('');
+  const messagesEndRef = useRef(null);
+  const textareaRef = useRef(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isThinking]);
+
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 200) + 'px';
+    }
+  }, [input]);
+
+  const handleSend = () => {
+    if (!input.trim() || !folderConnected || isThinking || isStreaming) return;
+    sendMessage(input.trim(), workingDir);
+    setInput('');
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <div className="chat-panel">
+      <div className="chat-header">
+        <span className="chat-header-title">
+          {folderConnected ? workingDir : 'Select a folder to begin'}
+        </span>
+        <div className="connection-badge">
+          <div className={`connection-dot ${connected ? 'connected' : ''}`} />
+          {connected ? 'Connected' : 'Reconnecting...'}
+        </div>
+      </div>
+
+      <div className="chat-messages">
+        {messages.length === 0 && !isThinking && (
+          <div className="empty-state">
+            <div className="empty-icon-container">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.25 }}>
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <h2>Cortex Agent</h2>
+            <p>
+              Connect a folder and describe your task. I can read, write, and organize files,
+              run commands, search through code, and help you build things.
+            </p>
+            <div className="quick-hints">
+              <span className="hint-chip">"Organize files by type"</span>
+              <span className="hint-chip">"Create a CSV from this data"</span>
+              <span className="hint-chip">"Find all TODO comments"</span>
+            </div>
+          </div>
+        )}
+
+        {messages.map((msg) => {
+          if (msg.role === 'user') {
+            return (
+              <div key={msg.id} className="msg msg-user">
+                <div className="msg-bubble">{msg.content}</div>
+              </div>
+            );
+          }
+
+          if (msg.role === 'assistant') {
+            return (
+              <div key={msg.id} className="msg msg-assistant">
+                <div className="msg-bubble">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                    {msg.content}
+                  </ReactMarkdown>
+                  {msg.streaming && (
+                    <span className="streaming-cursor" />
+                  )}
+                </div>
+              </div>
+            );
+          }
+
+          if (msg.role === 'tool_call') {
+            return (
+              <div key={msg.id} className="msg msg-tool">
+                <div className="tool-card">
+                  <div className="tool-card-header">
+                    <span className="tool-icon">
+                      {msg.tool_name === 'shell_exec' ? <IconTerminal /> :
+                        msg.tool_name.includes('search') ? <IconSearch /> : <IconFile />}
+                    </span>
+                    <span className="tool-name">{msg.tool_name}</span>
+                    <span className="tool-status-badge running">
+                      <IconLoader /> Running
+                    </span>
+                  </div>
+                  <div className="tool-card-body">
+                    {msg.tool_name === 'shell_exec'
+                      ? `$ ${msg.arguments?.command || ''}`
+                      : JSON.stringify(msg.arguments, null, 2)}
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (msg.role === 'tool_result') {
+            return (
+              <div key={msg.id} className="msg msg-tool">
+                <div className={`tool-card ${msg.is_error ? 'tool-error' : 'tool-success'}`}>
+                  <div className="tool-card-header">
+                    <span className="tool-icon">
+                      {msg.is_error ? <IconX /> : <IconCheck />}
+                    </span>
+                    <span className="tool-name">{msg.tool_name}</span>
+                    <span className={`tool-status-badge ${msg.is_error ? 'failed' : 'done'}`}>
+                      {msg.is_error ? 'Failed' : 'Done'}
+                    </span>
+                  </div>
+                  <div className={`tool-card-body ${msg.is_error ? 'error' : ''}`}>
+                    {msg.result}
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          if (msg.role === 'error') {
+            return (
+              <div key={msg.id} className="msg msg-error">
+                <div className="msg-bubble">
+                  <IconAlert style={{ marginRight: 6, verticalAlign: 'middle' }} />
+                  {msg.content}
+                </div>
+              </div>
+            );
+          }
+
+          return null;
+        })}
+
+        {isThinking && (
+          <div className="thinking-indicator">
+            <div className="thinking-dots">
+              <span /><span /><span />
+            </div>
+            <span>Processing...</span>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      <div className="chat-input-area">
+        <div className="chat-input-wrapper">
+          <textarea
+            ref={textareaRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={folderConnected ? "Describe your task..." : "Connect a folder to start..."}
+            disabled={!folderConnected}
+            rows={1}
+          />
+          {(isThinking || isStreaming) ? (
+            <button className="send-btn stop" onClick={cancelAgent} title="Stop">
+              <IconStop />
+            </button>
+          ) : (
+            <button
+              className="send-btn"
+              onClick={handleSend}
+              disabled={!input.trim() || !folderConnected}
+              title="Send message"
+            >
+              <IconSend />
+            </button>
+          )}
+        </div>
+        <div className="input-hint">
+          Press Enter to send · Shift+Enter for new line
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+// ──────────────────── Folder Browser Modal ────────────────────
+
+function FolderBrowserModal({ onSelect, onClose }) {
+  const [currentPath, setCurrentPath] = useState('');
+  const [items, setItems] = useState([]);
+  const [drives, setDrives] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [manualPath, setManualPath] = useState('');
+  const [showDrives, setShowDrives] = useState(true);
+
+  // Load drives on mount
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await getDrives();
+        setDrives(res.drives || []);
+        setLoading(false);
+      } catch {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const navigateTo = async (path) => {
+    setLoading(true);
+    try {
+      const res = await browseFolder(path);
+      if (res.items) {
+        setItems(res.items.filter(item => item.is_dir));
+        setCurrentPath(res.current_path || path);
+        setManualPath(res.current_path || path);
+        setShowDrives(false);
+      }
+    } catch (e) {
+      console.error('Browse failed:', e);
+    }
+    setLoading(false);
+  };
+
+  const goUp = () => {
+    if (!currentPath) return;
+    const parts = currentPath.replace(/\\/g, '/').split('/').filter(Boolean);
+    if (parts.length <= 1) {
+      // Back to drives
+      setShowDrives(true);
+      setCurrentPath('');
+      setManualPath('');
+      setItems([]);
+      return;
+    }
+    parts.pop();
+    const parent = parts.join('/');
+    // Handle Windows drive letters like C:
+    const parentPath = parent.includes(':') ? parent + '/' : '/' + parent;
+    navigateTo(parentPath);
+  };
+
+  const handleManualGo = () => {
+    if (manualPath.trim()) navigateTo(manualPath.trim());
+  };
+
+  const pathParts = currentPath ? currentPath.replace(/\\/g, '/').split('/').filter(Boolean) : [];
+
+  return (
+    <div className="folder-browser-overlay" onClick={onClose}>
+      <div className="folder-browser-card" onClick={e => e.stopPropagation()}>
+        <div className="folder-browser-header">
+          <h3><IconFolder style={{ marginRight: 8 }} /> Select Folder</h3>
+          <button className="btn btn-ghost btn-sm" onClick={onClose}>
+            <IconX />
+          </button>
+        </div>
+
+        {/* Path input */}
+        <div className="folder-browser-path-bar">
+          <input
+            type="text"
+            value={manualPath}
+            onChange={(e) => setManualPath(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleManualGo()}
+            placeholder="Enter path or browse below..."
+          />
+          <button className="btn btn-primary btn-sm" onClick={handleManualGo}>
+            Go
+          </button>
+        </div>
+
+        {/* Breadcrumb */}
+        {!showDrives && (
+          <div className="folder-browser-breadcrumb">
+            <button className="breadcrumb-item" onClick={() => { setShowDrives(true); setCurrentPath(''); setItems([]); }}>
+              <IconHardDrive /> Drives
+            </button>
+            {pathParts.map((part, i) => {
+              const partPath = pathParts.slice(0, i + 1).join('/');
+              const fullPath = partPath.includes(':') ? partPath + '/' : '/' + partPath;
+              return (
+                <span key={i} className="breadcrumb-sep-group">
+                  <IconChevronRight style={{ opacity: 0.3, width: 10, height: 10 }} />
+                  <button className="breadcrumb-item" onClick={() => navigateTo(fullPath)}>
+                    {part}
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Content */}
+        <div className="folder-browser-list">
+          {loading ? (
+            <div className="folder-browser-loading"><IconLoader /> Loading...</div>
+          ) : showDrives ? (
+            drives.map((drive, i) => (
+              <button key={i} className="folder-browser-item" onClick={() => navigateTo(drive.path)}>
+                <IconHardDrive />
+                <span>{drive.name}</span>
+                <IconChevronRight style={{ marginLeft: 'auto', opacity: 0.3 }} />
+              </button>
+            ))
+          ) : items.length === 0 ? (
+            <div className="folder-browser-empty">No subfolders</div>
+          ) : (
+            <>
+              <button className="folder-browser-item folder-browser-up" onClick={goUp}>
+                <IconChevronUp />
+                <span>Go Up</span>
+              </button>
+              {items.map((item, i) => (
+                <button key={i} className="folder-browser-item" onClick={() => navigateTo(item.path)}>
+                  <IconFolder />
+                  <span>{item.name}</span>
+                  <IconChevronRight style={{ marginLeft: 'auto', opacity: 0.3 }} />
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div className="folder-browser-actions">
+          <span className="folder-browser-selected">
+            {currentPath ? currentPath : 'No folder selected'}
+          </span>
+          <button
+            className="btn btn-primary"
+            disabled={!currentPath}
+            onClick={() => onSelect(currentPath)}
+          >
+            Select This Folder
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
