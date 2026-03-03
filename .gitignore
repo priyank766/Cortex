@@ -26,4 +26,5 @@ build/
 Thumbs.db
 
 # Logs
+GSOC
 *.log
