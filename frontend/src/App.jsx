@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import './index.css';
 import { useWebSocket } from './hooks/useWebSocket';
-import { selectFolder, browseFolder, previewFile, getDrives } from './utils/api';
+import { selectFolder, browseFolder, previewFile, getDrives, getConversations, getConversation, deleteConversation } from './utils/api';
 
 // ──────────────────── Clean SVG Icons ────────────────────
 
@@ -135,6 +135,24 @@ function IconHardDrive(props) {
   );
 }
 
+function IconSettings(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
+}
+
+function IconGlobe(props) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </svg>
+  );
+}
+
 // ──────────────────── Main App ────────────────────
 
 export default function App() {
@@ -146,10 +164,13 @@ export default function App() {
     steps,
     approvalRequest,
     changedFiles,
+    conversationId,
     sendMessage,
     sendApproval,
     cancelAgent,
     clearMessages,
+    loadConversation,
+    sendSettings,
   } = useWebSocket();
 
   const [workingDir, setWorkingDir] = useState('');
@@ -159,6 +180,38 @@ export default function App() {
   const [fileTree, setFileTree] = useState([]);
   const [previewData, setPreviewData] = useState(null);
   const [showFolderBrowser, setShowFolderBrowser] = useState(false);
+  const [conversations, setConversations] = useState([]);
+  const [activeConvId, setActiveConvId] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [agentSettings, setAgentSettings] = useState({
+    model: '',
+    custom_instructions: '',
+    auto_approve: false,
+    max_iterations: 10,
+  });
+
+  const handleSaveSettings = (newSettings) => {
+    setAgentSettings(newSettings);
+    sendSettings(newSettings);
+    setShowSettings(false);
+  };
+
+  // Load conversation list on mount
+  useEffect(() => {
+    getConversations().then(res => {
+      if (res.conversations) setConversations(res.conversations);
+    }).catch(() => { });
+  }, []);
+
+  // Keep local list in sync with new conversations created by WebSocket
+  useEffect(() => {
+    if (conversationId && !conversations.find(c => c.id === conversationId)) {
+      getConversations().then(res => {
+        if (res.conversations) setConversations(res.conversations);
+      }).catch(() => { });
+    }
+    if (conversationId) setActiveConvId(conversationId);
+  }, [conversationId]);
 
   const handleConnectFolder = async (path) => {
     const folderPath = path || workingDir.trim();
@@ -192,6 +245,41 @@ export default function App() {
     }
   };
 
+  const handleNewConversation = () => {
+    clearMessages();
+    setActiveConvId(null);
+  };
+
+  const handleLoadConversation = async (conv) => {
+    try {
+      const full = await getConversation(conv.id);
+      if (full && full.messages) {
+        loadConversation(full);
+        setActiveConvId(conv.id);
+        // If conversation has a working_directory, reconnect folder
+        if (full.working_directory && full.working_directory !== folderInfo?.path) {
+          handleConnectFolder(full.working_directory);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load conversation:', err);
+    }
+  };
+
+  const handleDeleteConversation = async (e, convId) => {
+    e.stopPropagation();
+    try {
+      await deleteConversation(convId);
+      setConversations(prev => prev.filter(c => c.id !== convId));
+      if (activeConvId === convId) {
+        clearMessages();
+        setActiveConvId(null);
+      }
+    } catch (err) {
+      console.error('Failed to delete conversation:', err);
+    }
+  };
+
   useEffect(() => {
     if (folderInfo && changedFiles.length > 0) {
       browseFolder(folderInfo.path).then(tree => {
@@ -209,6 +297,13 @@ export default function App() {
             <div className="logo-icon">C</div>
             <h1>Cortex</h1>
           </div>
+          <button
+            className="btn btn-ghost btn-sm settings-btn"
+            onClick={() => setShowSettings(true)}
+            title="Settings"
+          >
+            <IconSettings />
+          </button>
         </div>
 
         <div className="folder-selector">
@@ -261,9 +356,30 @@ export default function App() {
         </div>
 
         <div className="sidebar-footer">
-          <button className="btn btn-ghost btn-sm" onClick={clearMessages} style={{ width: '100%' }}>
+          <button className="btn btn-ghost btn-sm" onClick={handleNewConversation} style={{ width: '100%' }}>
             <IconPlus /> New Conversation
           </button>
+          {conversations.length > 0 && (
+            <div className="conv-list">
+              {conversations.map(conv => (
+                <button
+                  key={conv.id}
+                  className={`conv-item ${activeConvId === conv.id ? 'active' : ''}`}
+                  onClick={() => handleLoadConversation(conv)}
+                  title={conv.title}
+                >
+                  <span className="conv-title">{conv.title}</span>
+                  <span
+                    className="conv-delete"
+                    onClick={(e) => handleDeleteConversation(e, conv.id)}
+                    title="Delete"
+                  >
+                    <IconX />
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </aside>
 
@@ -278,6 +394,7 @@ export default function App() {
           workingDir={folderInfo?.path || ''}
           sendMessage={sendMessage}
           cancelAgent={cancelAgent}
+          agentSettings={agentSettings}
         />
       </main>
 
@@ -328,6 +445,15 @@ export default function App() {
           )}
         </div>
       </aside>
+
+      {/* ═══ Settings Modal ═══ */}
+      {showSettings && (
+        <SettingsModal
+          settings={agentSettings}
+          onSave={handleSaveSettings}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
 
       {/* ═══ Approval Modal ═══ */}
       {approvalRequest && (
@@ -439,9 +565,29 @@ function ChatPanel({ messages, isThinking, isStreaming, connected, folderConnect
               run commands, search through code, and help you build things.
             </p>
             <div className="quick-hints">
-              <span className="hint-chip">"Organize files by type"</span>
-              <span className="hint-chip">"Create a CSV from this data"</span>
-              <span className="hint-chip">"Find all TODO comments"</span>
+              {[
+                '"Organize files by type"',
+                '"Create a CSV from this data"',
+                '"Find all TODO comments"',
+                '"Summarize this project"',
+                '"Search the web for..."',
+              ].map((hint, i) => (
+                <button
+                  key={i}
+                  className="hint-chip"
+                  disabled={!folderConnected}
+                  onClick={() => {
+                    if (folderConnected) {
+                      // strip surrounding quotes for auto-send
+                      const text = hint.replace(/^"|"$/g, '');
+                      sendMessage(text, workingDir);
+                    }
+                  }}
+                  title={folderConnected ? `Send: ${hint}` : 'Connect a folder first'}
+                >
+                  {hint}
+                </button>
+              ))}
             </div>
           </div>
         )}
@@ -727,6 +873,86 @@ function FolderBrowserModal({ onSelect, onClose }) {
           >
             Select This Folder
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function SettingsModal({ settings, onSave, onClose }) {
+  const [draft, setDraft] = useState({ ...settings });
+
+  const MODELS = [
+    { value: '', label: 'Default (from .env)' },
+    { value: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash (fast)' },
+    { value: 'gemini-1.5-pro', label: 'Gemini 1.5 Pro (powerful)' },
+    { value: 'gemini-2.0-pro-exp', label: 'Gemini 2.0 Pro Exp (experimental)' },
+  ];
+
+  return (
+    <div className="settings-overlay" onClick={onClose}>
+      <div className="settings-card" onClick={e => e.stopPropagation()}>
+        <div className="settings-header">
+          <h3>
+            <IconSettings style={{ marginRight: 8 }} />
+            Agent Settings
+          </h3>
+          <button className="btn btn-ghost btn-sm" onClick={onClose}><IconX /></button>
+        </div>
+
+        <div className="settings-body">
+          {/* Model */}
+          <div className="settings-field">
+            <label>Model</label>
+            <select
+              value={draft.model}
+              onChange={e => setDraft({ ...draft, model: e.target.value })}
+            >
+              {MODELS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </div>
+
+          {/* Custom Instructions */}
+          <div className="settings-field">
+            <label>Custom Instructions</label>
+            <p className="settings-hint">Tell the agent how to behave, what to focus on, or any constraints.</p>
+            <textarea
+              rows={5}
+              placeholder="e.g. Always use TypeScript. Add JSDoc comments to every function. Prefer functional programming."
+              value={draft.custom_instructions}
+              onChange={e => setDraft({ ...draft, custom_instructions: e.target.value })}
+            />
+          </div>
+
+          {/* Max Iterations */}
+          <div className="settings-field">
+            <label>Max Tool Calls per Response <span className="settings-badge">{draft.max_iterations}</span></label>
+            <p className="settings-hint">How many tool call cycles the agent can run before it must stop and respond.</p>
+            <input
+              type="range"
+              min={1} max={20} step={1}
+              value={draft.max_iterations}
+              onChange={e => setDraft({ ...draft, max_iterations: Number(e.target.value) })}
+            />
+          </div>
+
+          {/* Auto-approve */}
+          <div className="settings-field settings-toggle-row">
+            <div>
+              <label>Auto-approve Shell Commands</label>
+              <p className="settings-hint">Skip the approval dialog for shell commands. Only enable in trusted folders.</p>
+            </div>
+            <button
+              className={`toggle-btn ${draft.auto_approve ? 'on' : ''}`}
+              onClick={() => setDraft({ ...draft, auto_approve: !draft.auto_approve })}
+            >
+              {draft.auto_approve ? 'ON' : 'OFF'}
+            </button>
+          </div>
+        </div>
+
+        <div className="settings-footer">
+          <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" onClick={() => onSave(draft)}>Save Settings</button>
         </div>
       </div>
     </div>

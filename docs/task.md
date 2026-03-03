@@ -50,13 +50,13 @@
 - [ ] Iterate on UI based on feedback
 
 ## Phase 2: Sandbox + Security + Polish
-- [ ] Docker-based sandbox (run shell commands inside container)
+- [x] Docker-based sandbox (run shell commands inside container)
 - [ ] Folder-scoped file access enforcement (backend guard)
-- [ ] Conversation persistence (SQLite)
+- [x] Conversation persistence (SQLite)
 - [ ] File tree with real-time updates (watch for changes)
-- [ ] Web search tool (DuckDuckGo)
-- [ ] Settings / instructions panel
-- [ ] Conversation history sidebar
+- [x] Web search tool (DuckDuckGo)
+- [x] Settings / instructions panel
+- [x] Conversation history sidebar
 
 ## Phase 3: Advanced Features
 - [ ] Browser automation tool (Playwright)

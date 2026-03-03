@@ -18,6 +18,7 @@ from .llm.provider import GeminiProvider
 from .tools.base import ToolRegistry, ToolContext
 from .tools.file_tools import FileReadTool, FileWriteTool, FileListTool, FileSearchTool
 from .tools.shell_tool import ShellExecuteTool
+from .tools.web_search_tool import WebSearchTool
 from .agent.loop import AgentLoop
 from .agent.context import AgentContext
 from . import database as db
@@ -51,6 +52,7 @@ tool_registry.register(FileWriteTool())
 tool_registry.register(FileListTool())
 tool_registry.register(FileSearchTool())
 tool_registry.register(ShellExecuteTool())
+tool_registry.register(WebSearchTool())
 
 # ──────────────────── State ────────────────────
 # In-memory session state (per WebSocket connection)
@@ -244,6 +246,13 @@ async def websocket_chat(ws: WebSocket):
     agent_context: AgentContext | None = None
     agent_loop: AgentLoop | None = None
     conversation_id: str | None = None
+    # Per-session settings (updated via settings_update event from frontend)
+    session_settings: dict[str, Any] = {
+        "custom_instructions": "",
+        "model": "",           # empty = use env default
+        "max_iterations": 0,  # 0 = use env default
+        "auto_approve": False, # skip shell approval prompts
+    }
 
     async def send_event(event_type: str, data: dict[str, Any]) -> None:
         """Send a WebSocket event to the client."""
@@ -304,12 +313,17 @@ async def websocket_chat(ws: WebSocket):
                     agent_context = AgentContext(working_directory=working_dir)
 
                 # Create LLM provider and agent loop
-                llm = GeminiProvider()
+                llm = GeminiProvider(
+                    model_override=session_settings.get("model") or None,
+                    custom_instructions=session_settings.get("custom_instructions") or "",
+                )
                 agent_loop = AgentLoop(
                     llm=llm,
                     tool_registry=tool_registry,
                     context=agent_context,
                     save_message_callback=save_msg,
+                    auto_approve=session_settings.get("auto_approve", False),
+                    max_iterations=session_settings.get("max_iterations") or None,
                 )
                 active_agents[str(session_id)] = agent_loop
 
@@ -331,6 +345,14 @@ async def websocket_chat(ws: WebSocket):
                 if agent_loop:
                     agent_loop.cancel()
                     await send_event("assistant_done", {"content": "Cancelled by user."})
+
+            elif event_type == "settings_update":
+                # Update per-session settings from the frontend
+                for key in ("custom_instructions", "model", "max_iterations", "auto_approve"):
+                    if key in data:
+                        session_settings[key] = data[key]
+                logger.info(f"Session settings updated: {session_settings}")
+                await send_event("settings_ack", {"settings": session_settings})
 
     except WebSocketDisconnect:
         logger.info("WebSocket client disconnected")

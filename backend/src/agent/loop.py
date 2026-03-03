@@ -34,14 +34,17 @@ class AgentLoop:
         tool_registry: ToolRegistry,
         context: AgentContext,
         save_message_callback: Callable | None = None,
+        auto_approve: bool = False,
+        max_iterations: int | None = None,
     ):
         self.llm = llm
         self.tool_registry = tool_registry
         self.context = context
-        self.max_iterations = settings.MAX_AGENT_ITERATIONS
+        self.max_iterations = max_iterations or settings.MAX_AGENT_ITERATIONS
         self._cancelled = False
         self._pending_approval: asyncio.Future | None = None
         self._save_msg = save_message_callback
+        self._auto_approve = auto_approve
 
     def cancel(self) -> None:
         """Cancel the current agent loop."""
@@ -144,7 +147,7 @@ class AgentLoop:
                     continue
 
                 # Check if approval is needed
-                if tool.requires_approval:
+                if tool.requires_approval and not self._auto_approve:
                     approved = await self._request_approval(
                         tool_name, arguments, send_event
                     )

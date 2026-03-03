@@ -218,6 +218,14 @@ export function useWebSocket() {
     setChangedFiles([]);
   }, []);
 
+  const sendSettings = useCallback((newSettings) => {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    wsRef.current.send(JSON.stringify({
+      type: 'settings_update',
+      data: newSettings,
+    }));
+  }, []);
+
   return {
     connected,
     messages,
@@ -232,5 +240,7 @@ export function useWebSocket() {
     cancelAgent,
     clearMessages,
     loadConversation,
+    sendSettings,
   };
 }
+

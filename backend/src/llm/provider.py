@@ -16,13 +16,14 @@ logger = logging.getLogger(__name__)
 class GeminiProvider:
     """Gemini API provider for the agent."""
 
-    def __init__(self):
+    def __init__(self, model_override: str | None = None, custom_instructions: str = ""):
         self.client = genai.Client(api_key=settings.GEMINI_API_KEY)
-        self.model = settings.GEMINI_MODEL
+        self.model = model_override or settings.GEMINI_MODEL
+        self.custom_instructions = custom_instructions
 
     def _build_system_prompt(self, working_directory: str, tool_names: list[str]) -> str:
         """Build the system prompt for the agent."""
-        return f"""You are Cortex, an AI agent that helps users accomplish tasks on their computer.
+        prompt = f"""You are Cortex, an AI agent that helps users accomplish tasks on their computer.
 
 You have access to a working directory: {working_directory}
 You can use the following tools: {', '.join(tool_names)}
@@ -42,6 +43,9 @@ You can use the following tools: {', '.join(tool_names)}
 - Show what you're doing at each step
 - Provide a summary at the end
 """
+        if self.custom_instructions:
+            prompt += f"\n## Custom Instructions from User\n{self.custom_instructions}\n"
+        return prompt
 
     async def generate_with_tools(
         self,
