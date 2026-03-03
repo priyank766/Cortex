@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import './index.css';
@@ -156,6 +156,14 @@ function IconGlobe(props) {
 // ──────────────────── Main App ────────────────────
 
 export default function App() {
+  const handleFileTreeUpdate = useCallback(() => {
+    if (folderInfoRef.current) {
+      browseFolder(folderInfoRef.current.path).then(tree => {
+        if (tree.items) setFileTree(tree.items);
+      }).catch(() => { });
+    }
+  }, []);
+
   const {
     connected,
     messages,
@@ -171,11 +179,12 @@ export default function App() {
     clearMessages,
     loadConversation,
     sendSettings,
-  } = useWebSocket();
+  } = useWebSocket(handleFileTreeUpdate);
 
   const [workingDir, setWorkingDir] = useState('');
   const [folderConnected, setFolderConnected] = useState(false);
   const [folderInfo, setFolderInfo] = useState(null);
+  const folderInfoRef = useRef(null);  // ref to avoid stale closure in watchdog callback
   const [folderError, setFolderError] = useState('');
   const [fileTree, setFileTree] = useState([]);
   const [previewData, setPreviewData] = useState(null);
@@ -226,6 +235,7 @@ export default function App() {
       }
       setWorkingDir(info.path);
       setFolderInfo(info);
+      folderInfoRef.current = info;
       setFolderConnected(true);
       setShowFolderBrowser(false);
       const tree = await browseFolder(info.path);

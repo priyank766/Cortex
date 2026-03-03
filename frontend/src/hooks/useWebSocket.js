@@ -5,7 +5,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 
 const WS_URL = 'ws://localhost:8000/ws/chat';
 
-export function useWebSocket() {
+export function useWebSocket(onFileTreeUpdate) {
   const [connected, setConnected] = useState(false);
   const [messages, setMessages] = useState([]);
   const [isThinking, setIsThinking] = useState(false);
@@ -145,6 +145,11 @@ export function useWebSocket() {
           if (prev.find(f => f.path === data.path)) return prev;
           return [...prev, { path: data.path, action: data.action }];
         });
+        break;
+
+      case 'file_tree_update':
+        // Real-time file system change — notify App to refresh file tree
+        if (onFileTreeUpdate) onFileTreeUpdate(data);
         break;
 
       case 'conversation_created':

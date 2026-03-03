@@ -12,6 +12,8 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from watchdog.observers import Observer
+from watchdog.events import FileSystemEventHandler
 
 from .config import settings
 from .llm.provider import GeminiProvider
@@ -246,12 +248,13 @@ async def websocket_chat(ws: WebSocket):
     agent_context: AgentContext | None = None
     agent_loop: AgentLoop | None = None
     conversation_id: str | None = None
+    fs_observer: Observer | None = None
     # Per-session settings (updated via settings_update event from frontend)
     session_settings: dict[str, Any] = {
         "custom_instructions": "",
-        "model": "",           # empty = use env default
-        "max_iterations": 0,  # 0 = use env default
-        "auto_approve": False, # skip shell approval prompts
+        "model": "",
+        "max_iterations": 0,
+        "auto_approve": False,
     }
 
     async def send_event(event_type: str, data: dict[str, Any]) -> None:
@@ -268,6 +271,48 @@ async def websocket_chat(ws: WebSocket):
                 await db.save_message(conversation_id, role, content, tool_name, arguments)
             except Exception as e:
                 logger.error(f"Failed to save message: {e}")
+
+    def start_file_watcher(watch_dir: str) -> None:
+        """Start a watchdog observer for real-time file tree updates."""
+        nonlocal fs_observer
+        # Stop existing observer if switching directories
+        if fs_observer and fs_observer.is_alive():
+            fs_observer.stop()
+            fs_observer.join()
+
+        loop = asyncio.get_event_loop()
+
+        class _Handler(FileSystemEventHandler):
+            def _push(self, event_type: str, src: str, dest: str = ""):
+                if any(p in src for p in [".git", "__pycache__", ".pyc"]):
+                    return
+                data = {"event": event_type, "path": src}
+                if dest:
+                    data["dest"] = dest
+                asyncio.run_coroutine_threadsafe(
+                    send_event("file_tree_update", data), loop
+                )
+
+            def on_created(self, e):
+                if not e.is_directory:
+                    self._push("created", e.src_path)
+
+            def on_deleted(self, e):
+                if not e.is_directory:
+                    self._push("deleted", e.src_path)
+
+            def on_modified(self, e):
+                if not e.is_directory:
+                    self._push("modified", e.src_path)
+
+            def on_moved(self, e):
+                self._push("moved", e.src_path, e.dest_path)
+
+        observer = Observer()
+        observer.schedule(_Handler(), watch_dir, recursive=True)
+        observer.start()
+        fs_observer = observer
+        logger.info(f"File watcher started on: {watch_dir}")
 
     try:
         while True:
@@ -311,6 +356,7 @@ async def websocket_chat(ws: WebSocket):
                 # Create or reuse agent context for this session
                 if agent_context is None or agent_context.working_directory != working_dir:
                     agent_context = AgentContext(working_directory=working_dir)
+                    start_file_watcher(working_dir)
 
                 # Create LLM provider and agent loop
                 llm = GeminiProvider(
@@ -357,6 +403,12 @@ async def websocket_chat(ws: WebSocket):
     except WebSocketDisconnect:
         logger.info("WebSocket client disconnected")
         active_agents.pop(str(session_id), None)
+        if fs_observer and fs_observer.is_alive():
+            fs_observer.stop()
+            fs_observer.join()
     except Exception as e:
         logger.exception("WebSocket error")
         active_agents.pop(str(session_id), None)
+        if fs_observer and fs_observer.is_alive():
+            fs_observer.stop()
+            fs_observer.join()
