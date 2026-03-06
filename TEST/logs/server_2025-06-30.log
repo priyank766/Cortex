@@ -1,0 +1,34 @@
+2025-06-30 00:01:22 INFO  api-gateway  GET  /api/v1/users  200  142ms
+2025-06-30 00:01:45 INFO  api-gateway  POST /api/v1/auth/login  200  88ms
+2025-06-30 00:02:01 INFO  cortex-ai    POST /api/analyze  200  1243ms
+2025-06-30 00:02:34 WARN  billing      GET  /api/v1/invoices  200  3891ms  [SLOW]
+2025-06-30 00:03:12 INFO  api-gateway  GET  /api/v1/users  200  138ms
+2025-06-30 00:04:05 ERROR api-gateway  GET  /api/v1/reports/export  500  Internal Server Error
+2025-06-30 00:04:05 ERROR api-gateway  GET  /api/v1/reports/export  500  Internal Server Error
+2025-06-30 00:04:06 ERROR api-gateway  GET  /api/v1/reports/export  500  Internal Server Error
+2025-06-30 00:05:15 INFO  datapulse    POST /api/stream/subscribe  200  412ms
+2025-06-30 00:06:22 WARN  api-gateway  GET  /api/v1/analytics  200  2100ms  [SLOW]
+2025-06-30 00:07:01 INFO  auth-service POST /api/auth/refresh  200  55ms
+2025-06-30 00:08:44 ERROR datapulse    POST /api/stream/publish  503  Service Unavailable
+2025-06-30 00:08:44 ERROR datapulse    POST /api/stream/publish  503  Service Unavailable
+2025-06-30 00:08:44 ERROR datapulse    POST /api/stream/publish  503  Service Unavailable
+2025-06-30 00:08:44 ERROR datapulse    POST /api/stream/publish  503  Service Unavailable
+2025-06-30 00:08:45 ERROR datapulse    POST /api/stream/publish  503  Service Unavailable
+2025-06-30 00:09:02 INFO  cloudsync    PUT  /api/v1/sync  200  890ms
+2025-06-30 00:10:11 INFO  api-gateway  GET  /api/v1/users  200  145ms
+2025-06-30 00:11:33 ERROR billing      POST /api/v1/charge  402  Payment Required  [user_id: 8821]
+2025-06-30 00:12:45 INFO  cortex-ai    POST /api/analyze  200  1105ms
+2025-06-30 00:13:02 WARN  cloudsync    PUT  /api/v1/sync/bulk  200  4200ms  [SLOW]
+2025-06-30 00:14:17 ERROR api-gateway  GET  /api/v1/reports/export  500  Internal Server Error
+2025-06-30 00:15:00 INFO  api-gateway  GET  /api/v1/health  200  12ms
+2025-06-30 00:15:22 ERROR datapulse    POST /api/stream/publish  503  Service Unavailable
+2025-06-30 00:16:08 INFO  auth-service GET  /api/auth/session  200  42ms
+2025-06-30 00:17:45 ERROR api-gateway  DELETE /api/v1/users/9234  403  Forbidden  [suspicious activity]
+2025-06-30 00:18:01 INFO  cortex-ai    POST /api/analyze  200  1389ms
+2025-06-30 00:19:22 WARN  billing      GET  /api/v1/invoices  200  3750ms  [SLOW]
+2025-06-30 00:20:00 INFO  api-gateway  GET  /api/v1/health  200  11ms
+2025-06-30 00:21:33 ERROR api-gateway  GET  /api/v1/reports/export  500  Internal Server Error
+2025-06-30 00:22:45 INFO  cloudsync    GET  /api/v1/sync/status  200  220ms
+2025-06-30 00:23:01 ERROR datapulse    POST /api/stream/publish  503  Service Unavailable
+2025-06-30 00:24:15 INFO  api-gateway  POST /api/v1/auth/login  200  92ms
+2025-06-30 00:25:00 INFO  api-gateway  GET  /api/v1/health  200  10ms
