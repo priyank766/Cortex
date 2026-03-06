@@ -167,6 +167,7 @@ class AgentLoop:
                 tool_context = ToolContext(
                     working_directory=self.context.working_directory,
                     allowed_directories=[self.context.working_directory],
+                    event_callback=send_event,
                 )
 
                 try:
@@ -195,12 +196,17 @@ class AgentLoop:
                 self.context.complete_step(step["step_number"], status)
 
                 # Notify frontend about tool result
-                await send_event("tool_result", {
+                event_data = {
                     "tool_name": tool_name,
                     "result": result.output[:5000],  # Truncate for WS
                     "is_error": result.is_error,
                     "step": step,
-                })
+                }
+                # Forward diff data if available (for diff view)
+                if result.metadata.get("old_content") is not None:
+                    event_data["old_content"] = result.metadata["old_content"][:5000]
+                    event_data["new_content"] = result.metadata["new_content"][:5000]
+                await send_event("tool_result", event_data)
 
                 # Continue loop — LLM will see the tool result and decide next action
 

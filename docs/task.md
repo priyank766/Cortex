@@ -49,19 +49,41 @@
 - [x] **Full agent loop verified working end-to-end** ✅
 - [ ] Iterate on UI based on feedback
 
-## Phase 2: Sandbox + Security + Polish
+## Phase 2: Sandbox + Security + Polish ✅
 - [x] Docker-based sandbox (run shell commands inside container)
-- [ ] Folder-scoped file access enforcement (backend guard)
+- [x] Folder-scoped file access enforcement (backend guard via _validate_path)
 - [x] Conversation persistence (SQLite)
-- [ ] File tree with real-time updates (watch for changes)
+- [x] File tree with real-time updates (watchdog)
 - [x] Web search tool (DuckDuckGo)
-- [x] Settings / instructions panel
+- [x] Settings / instructions panel (model, custom instructions, max iterations, auto-approve)
 - [x] Conversation history sidebar
+- [x] Clickable hint chips (empty state suggestions auto-send)
 
-## Phase 3: Advanced Features
-- [ ] Browser automation tool (Playwright)
-- [ ] Plugin/extension system
-- [ ] Multi-agent / parallel sub-tasks
-- [ ] Local model support via Ollama
-- [ ] Upgrade to Gemini 3.1 Pro
-- [ ] Export conversations as markdown
+## Phase 2 UX Polish ✅
+- [x] `cortex-sandbox:latest` Docker image — pre-installs pandas, numpy, python-docx, requests, beautifulsoup4, openpyxl, gitpython, etc.
+- [x] Pre-warm container — Docker container starts in background when folder connects
+- [x] Auto-approve in sandbox — no approval dialog when Docker is active
+- [x] Collapsible ThinkingBlock — all tool calls grouped into single expandable row
+- [x] Sandbox status bar — slide-in log line below chat header on each shell call (6s auto-dismiss)
+- [x] Docker startup log — visible in backend terminal at boot
+- [x] Smart folder browser — opens at Co-Work parent dir by default
+- [x] Fixed Windows asyncio crash — `asyncio.to_thread(subprocess.run)` in sandbox module
+- [x] TEST demo workspace — AcmeCorp dataset with vesting/equity data, Q1/Q2 sales, logs
+- [x] test.txt — 10 demo prompts (6 file-creation, 4 analysis)
+- [x] **ThinkingBlock scrollable** — `max-height: 320px` + `overflow-y: auto` on expanded body
+- [x] **System prompt rewrite** — complete overhaul with tool decision tree, good vs bad examples, output formatting rules, anti-hallucination guards
+- [x] **Web search hallucination fix** — LLM no longer searches web for local file data
+- [x] **Docker container reuse** — containers persist across sessions (no `--rm`), `reset_container()` cleans temp/cache on disconnect, `docker start` restarts stopped containers (~1s vs ~5s recreate)
+- [x] **Docker lifecycle** — shutdown hook stops all containers, disconnect resets (not destroys), restart is instant
+
+## Next Session
+- [ ] Test all demo prompts end-to-end with Docker sandbox
+- [ ] Record demo video using TEST workspace
+
+## Phase 3: Polish for Demo ✨
+- [x] Code syntax highlighting in tool results + assistant code blocks (react-syntax-highlighter/oneDark)
+- [x] Inline CSV/table viewer — auto-detects CSV in tool results, renders as styled HTML table
+- [x] Diff view for file changes — before/after with green/red inline diff when agent modifies existing files
+
+## Future Ideas
+- See `docs/ideas.md` for full backlog (MCP, agent presets, collab mode, etc.)

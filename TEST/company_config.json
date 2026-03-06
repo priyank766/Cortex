@@ -1,0 +1,60 @@
+{
+    "company": "AcmeCorp",
+    "founded": "2022-01-01",
+    "stage": "Series B",
+    "valuation_usd": 48000000,
+    "employees": 25,
+    "products": {
+        "cortex_ai": {
+            "launch_date": "2022-06-01",
+            "pricing_per_seat": 299,
+            "free_tier": true,
+            "customers": 412,
+            "mrr": 89400
+        },
+        "datapulse": {
+            "launch_date": "2023-01-15",
+            "pricing_per_event": 0.0008,
+            "free_tier": false,
+            "customers": 167,
+            "mrr": 33200
+        },
+        "cloudsync": {
+            "launch_date": "2023-09-01",
+            "pricing_per_gb": 0.05,
+            "free_tier": true,
+            "customers": 98,
+            "mrr": 12700
+        }
+    },
+    "targets": {
+        "q3_2025_revenue": 850000,
+        "q3_2025_new_customers": 80,
+        "q4_2025_revenue": 1200000,
+        "annual_arr_target": 4500000
+    },
+    "tech_stack": {
+        "backend": [
+            "Python",
+            "FastAPI",
+            "PostgreSQL",
+            "Redis"
+        ],
+        "frontend": [
+            "React",
+            "TypeScript",
+            "Vite"
+        ],
+        "infra": [
+            "AWS",
+            "Docker",
+            "Kubernetes",
+            "Terraform"
+        ],
+        "ml": [
+            "PyTorch",
+            "Hugging Face",
+            "LangChain"
+        ]
+    }
+}

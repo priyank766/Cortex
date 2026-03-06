@@ -1,0 +1,25 @@
+## Cortex Demo Prompts — TEST Workspace (AcmeCorp)
+
+File-creation prompts (agent reads data, creates new files you see appear in sidebar):
+
+1. "Analyze Q1 and Q2 sales data and create a summary_report.md with key metrics, regional breakdown, and top performers"
+
+2. "Create a salesperson_rankings.csv that ranks everyone by total revenue, deals won, and win rate across both quarters"
+
+3. "Go through the server logs and create a bug_report.md listing every error, affected endpoint, and how many times it hit"
+
+4. "Create an equity_summary.csv for all engineering employees showing their equity %, vesting cliff, and estimated value"
+
+5. "Read the performance reviews and create an action_items.md — list who needs a PIP, who deserves a promotion, and key notes from each manager"
+
+6. "Give me a company_snapshot.md — MRR, ARR projection, Q3 gap, headcount by department, and top 3 deals this year"
+
+Quick analysis prompts (no file creation, just chat output):
+
+7. "Calculate total MRR and how far are we from the Q3 target"
+
+8. "Who had the highest revenue in Q2 and what was their win rate?"
+
+9. "Which region grew the most from Q1 to Q2?"
+
+10. "Who is on a performance improvement plan?"

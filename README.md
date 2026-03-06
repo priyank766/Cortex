@@ -40,6 +40,10 @@ Frontend (React + Vite)  ←→  WebSocket  ←→  Backend (FastAPI)
                                               └── Sandbox Manager
 ```
 
-## License
-
-MIT
+Prompt	What it shows
+"Fix the bugs in analytics.py and run it"	Debug + execute in Docker
+"Who had the highest revenue in Q2 and what was their win rate?"	Multi-file analysis
+"Find all 500 errors in the logs — which endpoint is broken?"	Log parsing
+"Write a summary report comparing Q1 vs Q2 performance"	File creation
+"Who is on a performance improvement plan?"	Natural language over docs
+"Calculate total MRR and how far we are from Q3 target"	JSON + math

@@ -1,0 +1,43 @@
+# Cortex Sandbox Image
+# Pre-installs common Python libraries so the agent doesn't need to install on every run.
+# Build once: docker build -f Dockerfile.sandbox -t cortex-sandbox:latest .
+
+FROM python:3.12-slim
+
+# Common system tools
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    curl \
+    wget \
+    jq \
+    unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Common Python libraries baked in
+RUN pip install --no-cache-dir \
+    # Data
+    pandas \
+    numpy \
+    openpyxl \
+    xlrd \
+    # Documents
+    python-docx \
+    pypdf2 \
+    reportlab \
+    # Web / APIs
+    requests \
+    httpx \
+    beautifulsoup4 \
+    lxml \
+    # Utilities
+    python-dotenv \
+    pyyaml \
+    toml \
+    rich \
+    tqdm \
+    # CSV / JSON
+    csvkit \
+    # Git
+    gitpython
+
+WORKDIR /workspace

@@ -30,6 +30,11 @@ export async function getDrives() {
     return res.json();
 }
 
+export async function getCwd() {
+    const res = await fetch(`${API_BASE}/api/folder/cwd`);
+    return res.json();
+}
+
 export async function getConversations() {
     const res = await fetch(`${API_BASE}/api/conversations`);
     return res.json();

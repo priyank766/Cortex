@@ -1,0 +1,27 @@
+employee_id,name,role,department,region,salary,start_date,performance_score,manager,equity_pct,vesting_cliff_months,vesting_years
+E001,Sarah Chen,Senior Account Executive,Sales,West,135000,2022-03-15,9.2,VP Sales,0.15,12,4
+E002,Marcus Johnson,Account Executive,Sales,East,98000,2023-01-10,7.8,VP Sales,0.08,12,4
+E003,Priya Patel,Account Executive,Sales,North,95000,2023-06-01,8.1,VP Sales,0.08,12,4
+E004,Jake Rivera,Account Executive,Sales,South,92000,2024-02-20,7.4,VP Sales,0.05,12,4
+E005,Aisha Okonkwo,Enterprise AE,Sales,East,158000,2022-08-01,9.7,VP Sales,0.22,12,4
+E006,Ryan Kim,Senior Account Executive,Sales,West,128000,2022-11-15,8.9,VP Sales,0.12,12,4
+E007,David Park,VP of Sales,Sales,HQ,215000,2021-09-01,9.1,CEO,0.50,6,4
+E008,Zara Ahmed,Software Engineer,Engineering,HQ,165000,2022-05-10,8.8,CTO,0.20,12,4
+E009,Leo Nguyen,Senior Software Engineer,Engineering,HQ,195000,2021-12-01,9.5,CTO,0.35,6,4
+E010,Mia Torres,Software Engineer,Engineering,HQ,158000,2023-03-15,8.2,CTO,0.15,12,4
+E011,Chris Wallace,Staff Engineer,Engineering,HQ,225000,2021-06-01,9.8,CTO,0.45,6,4
+E012,Nina Osei,Data Scientist,Data,HQ,178000,2022-10-01,9.0,Head of Data,0.18,12,4
+E013,Tom Bradley,Junior Data Analyst,Data,HQ,82000,2024-09-01,6.9,Head of Data,0.02,12,4
+E014,Keiko Yamamoto,Head of Design,Design,HQ,190000,2022-01-15,9.3,CPO,0.30,6,4
+E015,Raj Mehta,Product Manager,Product,HQ,172000,2022-07-01,8.6,CPO,0.20,12,4
+E016,Amanda Foster,Marketing Manager,Marketing,HQ,118000,2023-04-01,7.9,CMO,0.08,12,4
+E017,James Liu,DevOps Engineer,Engineering,HQ,162000,2022-09-15,8.4,CTO,0.15,12,4
+E018,Fatima Al-Hassan,Customer Success Manager,CS,East,105000,2023-02-01,8.7,VP CS,0.07,12,4
+E019,Owen Clark,Backend Engineer,Engineering,HQ,168000,2023-08-01,8.0,CTO,0.10,12,4
+E020,Sofia Rossi,Frontend Engineer,Engineering,HQ,155000,2024-01-15,7.6,CTO,0.06,12,4
+E021,Darius King,CTO,Engineering,HQ,285000,2021-03-01,9.6,CEO,1.20,0,4
+E022,Rachel Moore,CEO,Executive,HQ,320000,2021-01-01,9.9,Board,3.50,0,4
+E023,Anita Sharma,CFO,Finance,HQ,275000,2021-06-15,9.4,CEO,1.00,0,4
+E024,Ben Okafor,Security Engineer,Engineering,HQ,172000,2023-05-01,8.5,CTO,0.12,12,4
+E025,Linda Xu,Technical Recruiter,HR,HQ,95000,2024-03-10,7.7,CHRO,0.03,12,4
+E026,Alex Rivera,Senior Developer,Engineering,HQ,145000,2025-07-01,0.0,CTO,0.25,12,4

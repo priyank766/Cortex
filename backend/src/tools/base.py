@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable, Awaitable
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +14,8 @@ class ToolContext:
     """Context passed to every tool execution."""
     working_directory: str
     allowed_directories: list[str] = field(default_factory=list)
+    # Optional callback so tools can emit WebSocket events (e.g. sandbox status)
+    event_callback: Callable[[str, dict[str, Any]], Awaitable[None]] | None = None
 
 
 @dataclass

@@ -951,6 +951,127 @@ body {
   }
 }
 
+
+/* ──────────────── CSV Table Viewer ──────────────── */
+
+.csv-table-wrapper {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  margin: 4px 0;
+}
+
+.csv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+}
+
+.csv-table th {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+}
+
+.csv-table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.csv-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.csv-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* ──────────────── Inline Diff View ──────────────── */
+
+.diff-view {
+  border-radius: 6px;
+  overflow: hidden;
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+}
+
+.diff-line {
+  display: flex;
+  padding: 1px 8px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.diff-line.diff-added {
+  background: rgba(63, 185, 80, 0.15);
+  color: #3fb950;
+}
+
+.diff-line.diff-removed {
+  background: rgba(248, 81, 73, 0.15);
+  color: #f85149;
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.diff-line.diff-same {
+  color: var(--text-secondary);
+  opacity: 0.6;
+}
+
+.diff-marker {
+  user-select: none;
+  width: 16px;
+  flex-shrink: 0;
+  text-align: center;
+  font-weight: 600;
+  margin-right: 8px;
+}
+
+.diff-content {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ──────────── Syntax Highlighter in tool results ──────────── */
+
+.tool-card-body pre {
+  margin: 0 !important;
+  border-radius: 6px !important;
+}
+
+.tool-card-body .csv-table-wrapper {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* Markdown tables in assistant messages */
+.msg-assistant .csv-table-wrapper {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.msg-assistant .csv-table th {
+  font-size: 13px;
+}
+
+.msg-assistant .csv-table td {
+  font-size: 13px;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -1578,4 +1699,149 @@ body {
   gap: var(--space-sm);
   padding: var(--space-md) var(--space-lg);
   border-top: 1px solid var(--border-subtle);
+}
+
+/* ══════════════ ThinkingBlock ══════════════ */
+.thinking-block {
+  margin: 4px 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+.thinking-block.has-error {
+  border-color: rgba(217, 79, 79, 0.35);
+}
+
+.thinking-block-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: 7px var(--space-md);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  transition: background var(--transition-fast);
+}
+
+.thinking-block-header:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.thinking-block-icon {
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.thinking-block-label {
+  font-weight: 500;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.thinking-block-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+  overflow: hidden;
+}
+
+.thinking-tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.thinking-block-chevron {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  color: var(--text-tertiary);
+}
+
+.thinking-block-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border-top: 1px solid var(--border-subtle);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+/* Mini pulsing dots for live thinking */
+.thinking-dots-mini {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.thinking-dots-mini span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: thinking-dot 1.4s infinite ease-in-out;
+}
+
+.thinking-dots-mini span:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.thinking-dots-mini span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.thinking-dots-mini span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+/* ══════════════ Sandbox Status Bar ══════════════ */
+.sandbox-status-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 5px var(--space-lg);
+  font-size: var(--text-xs);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  border-bottom: 1px solid var(--border-subtle);
+  animation: slideDown 0.2s ease;
+  background: rgba(0, 200, 120, 0.06);
+  color: #4ade80;
+}
+
+.sandbox-status-bar.host {
+  background: rgba(251, 191, 36, 0.06);
+  color: #fbbf24;
+}
+
+.sandbox-status-bar.checking {
+  background: rgba(99, 179, 237, 0.06);
+  color: #63b3ed;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

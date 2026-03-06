@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import './index.css';
 import { useWebSocket } from './hooks/useWebSocket';
-import { selectFolder, browseFolder, previewFile, getDrives, getConversations, getConversation, deleteConversation } from './utils/api';
+import { selectFolder, browseFolder, previewFile, getDrives, getCwd, getConversations, getConversation, deleteConversation } from './utils/api';
 
 // ──────────────────── Clean SVG Icons ────────────────────
 
@@ -153,9 +155,276 @@ function IconGlobe(props) {
   );
 }
 
+// ──────────────── Helpers for smart rendering ────────────────
+
+// Detect if text looks like CSV (has header row with commas and at least 2 data rows)
+function looksLikeCSV(text) {
+  if (!text || typeof text !== 'string') return false;
+  const lines = text.trim().split('\n').filter(l => l.trim());
+  if (lines.length < 2) return false;
+  const commaCount = (lines[0].match(/,/g) || []).length;
+  if (commaCount < 1) return false;
+  // Check at least 2 lines have similar comma counts
+  const similar = lines.filter(l => Math.abs((l.match(/,/g) || []).length - commaCount) <= 1);
+  return similar.length >= Math.min(lines.length, 3);
+}
+
+// Parse CSV text into rows
+function parseCSV(text) {
+  const lines = text.trim().split('\n').filter(l => l.trim());
+  return lines.map(line => line.split(',').map(cell => cell.trim()));
+}
+
+// Render CSV as a styled HTML table
+function CSVTable({ text }) {
+  const rows = parseCSV(text);
+  if (rows.length === 0) return null;
+  const [header, ...dataRows] = rows;
+  return (
+    <div className="csv-table-wrapper">
+      <table className="csv-table">
+        <thead>
+          <tr>{header.map((h, i) => <th key={i}>{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {dataRows.map((row, ri) => (
+            <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// Detect diff-like content (lines starting with + or -)
+function looksLikeDiff(text) {
+  if (!text) return false;
+  const lines = text.split('\n');
+  const diffLines = lines.filter(l => /^[+-]/.test(l));
+  return diffLines.length >= 2;
+}
+
+// Map file extensions to language names for syntax highlighting
+const EXT_TO_LANG = {
+  py: 'python', js: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx',
+  json: 'json', css: 'css', html: 'html', md: 'markdown', yml: 'yaml',
+  yaml: 'yaml', sh: 'bash', bash: 'bash', sql: 'sql', rs: 'rust',
+  go: 'go', java: 'java', cpp: 'cpp', c: 'c', rb: 'ruby', csv: 'csv',
+  xml: 'xml', toml: 'toml', dockerfile: 'docker', tf: 'hcl',
+};
+
+function detectLang(toolName, args) {
+  if (!args?.path) return null;
+  const ext = args.path.split('.').pop()?.toLowerCase();
+  return EXT_TO_LANG[ext] || null;
+}
+
+// Simple inline diff viewer
+function DiffView({ oldContent, newContent }) {
+  const oldLines = (oldContent || '').split('\n');
+  const newLines = (newContent || '').split('\n');
+
+  // Build a simple diff by comparing lines
+  const diffLines = [];
+  const maxLen = Math.max(oldLines.length, newLines.length);
+
+  let oi = 0, ni = 0;
+  while (oi < oldLines.length || ni < newLines.length) {
+    if (oi < oldLines.length && ni < newLines.length && oldLines[oi] === newLines[ni]) {
+      diffLines.push({ type: 'same', content: oldLines[oi] });
+      oi++; ni++;
+    } else if (oi < oldLines.length && (ni >= newLines.length || !newLines.includes(oldLines[oi]))) {
+      diffLines.push({ type: 'removed', content: oldLines[oi] });
+      oi++;
+    } else if (ni < newLines.length) {
+      diffLines.push({ type: 'added', content: newLines[ni] });
+      ni++;
+    }
+  }
+
+  return (
+    <div className="diff-view">
+      {diffLines.map((line, i) => (
+        <div key={i} className={`diff-line diff-${line.type}`}>
+          <span className="diff-marker">
+            {line.type === 'added' ? '+' : line.type === 'removed' ? '-' : ' '}
+          </span>
+          <span className="diff-content">{line.content || '\u00A0'}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Smart rendering for tool result content
+function ToolResultContent({ result, toolName, args, oldContent, newContent }) {
+  if (!result) return null;
+
+  // File modification with diff data → show diff view
+  if (oldContent && newContent && toolName === 'file_write') {
+    return (
+      <div>
+        <div style={{ marginBottom: '6px', fontSize: '12px', opacity: 0.7 }}>{result}</div>
+        <DiffView oldContent={oldContent} newContent={newContent} />
+      </div>
+    );
+  }
+
+  // CSV content → render as interactive table
+  if (looksLikeCSV(result)) {
+    return <CSVTable text={result} />;
+  }
+
+  // Code file content → syntax highlighted
+  const lang = detectLang(toolName, args);
+  if (lang && result.length > 20) {
+    return (
+      <SyntaxHighlighter
+        language={lang}
+        style={oneDark}
+        customStyle={{ margin: 0, borderRadius: '6px', fontSize: '12px', maxHeight: '300px' }}
+        wrapLongLines
+      >
+        {result}
+      </SyntaxHighlighter>
+    );
+  }
+
+  // Default — plain text
+  return <>{result}</>;
+}
+
+// ReactMarkdown components with syntax highlighting for code blocks
+const markdownComponents = {
+  code({ node, inline, className, children, ...props }) {
+    const match = /language-(\w+)/.exec(className || '');
+    if (!inline && match) {
+      return (
+        <SyntaxHighlighter
+          language={match[1]}
+          style={oneDark}
+          customStyle={{ borderRadius: '6px', fontSize: '13px' }}
+          wrapLongLines
+          {...props}
+        >
+          {String(children).replace(/\n$/, '')}
+        </SyntaxHighlighter>
+      );
+    }
+    return <code className={className} {...props}>{children}</code>;
+  },
+  // Render markdown tables with our styled class
+  table({ children }) {
+    return (
+      <div className="csv-table-wrapper">
+        <table className="csv-table">{children}</table>
+      </div>
+    );
+  }
+};
+
+// ──────────────────── ThinkingBlock ────────────────────
+
+function ThinkingBlock({ messages, isLive }) {
+  const [expanded, setExpanded] = useState(isLive); // open while agent is running
+
+  // Auto-collapse when agent finishes (isLive flips to false)
+  useEffect(() => {
+    if (!isLive) setExpanded(false);
+  }, [isLive]);
+
+  // Collect unique tool names called in this block
+  const calls = messages.filter(m => m.role === 'tool_call');
+  const toolNames = [...new Set(calls.map(m => m.tool_name))];
+  const stepCount = calls.length;
+  const hasError = messages.some(m => m.role === 'tool_result' && m.is_error);
+
+  // Icon per tool
+  const toolIcon = (name) => {
+    if (name === 'shell_exec') return <IconTerminal />;
+    if (name?.includes('search')) return <IconSearch />;
+    return <IconFile />;
+  };
+
+  return (
+    <div className={`thinking-block ${expanded ? 'expanded' : ''} ${hasError ? 'has-error' : ''}`}>
+      <button className="thinking-block-header" onClick={() => setExpanded(v => !v)}>
+        <span className="thinking-block-icon">
+          {isLive
+            ? <span className="thinking-dots-mini"><span /><span /><span /></span>
+            : (hasError ? <IconAlert /> : <IconCheck />)
+          }
+        </span>
+        <span className="thinking-block-label">
+          {isLive ? 'Thinking...' : `Used ${stepCount} tool${stepCount !== 1 ? 's' : ''}`}
+        </span>
+        <span className="thinking-block-tools">
+          {toolNames.map((name, i) => (
+            <span key={i} className="thinking-tool-chip">
+              {toolIcon(name)} {name.replace('_', ' ')}
+            </span>
+          ))}
+        </span>
+        <span className="thinking-block-chevron">
+          <IconChevronRight style={{ transform: expanded ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }} />
+        </span>
+      </button>
+
+      {expanded && (
+        <div className="thinking-block-body">
+          {(() => {
+            let lastCallArgs = null;
+            return messages.map((msg) => {
+              if (msg.role === 'tool_call') {
+                lastCallArgs = msg.arguments;
+                return (
+                  <div key={msg.id} className="tool-card">
+                    <div className="tool-card-header">
+                      <span className="tool-icon">{toolIcon(msg.tool_name)}</span>
+                      <span className="tool-name">{msg.tool_name}</span>
+                      <span className="tool-status-badge running"><IconLoader /> Running</span>
+                    </div>
+                    <div className="tool-card-body">
+                      {msg.tool_name === 'shell_exec'
+                        ? `$ ${msg.arguments?.command || ''}`
+                        : JSON.stringify(msg.arguments, null, 2)}
+                    </div>
+                  </div>
+                );
+              }
+              if (msg.role === 'tool_result') {
+                const callArgs = lastCallArgs;
+                lastCallArgs = null;
+                return (
+                  <div key={msg.id} className={`tool-card ${msg.is_error ? 'tool-error' : 'tool-success'}`}>
+                    <div className="tool-card-header">
+                      <span className="tool-icon">{msg.is_error ? <IconX /> : <IconCheck />}</span>
+                      <span className="tool-name">{msg.tool_name}</span>
+                      <span className={`tool-status-badge ${msg.is_error ? 'failed' : 'done'}`}>
+                        {msg.is_error ? 'Failed' : 'Done'}
+                      </span>
+                    </div>
+                    <div className={`tool-card-body ${msg.is_error ? 'error' : ''}`}>
+                      <ToolResultContent result={msg.result} toolName={msg.tool_name} args={callArgs} oldContent={msg.old_content} newContent={msg.new_content} />
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            });
+          })()}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ──────────────────── Main App ────────────────────
 
 export default function App() {
+  // Must be declared before handleFileTreeUpdate
+  const folderInfoRef = useRef(null);
+
   const handleFileTreeUpdate = useCallback(() => {
     if (folderInfoRef.current) {
       browseFolder(folderInfoRef.current.path).then(tree => {
@@ -179,12 +448,13 @@ export default function App() {
     clearMessages,
     loadConversation,
     sendSettings,
+    sandboxStatus,
   } = useWebSocket(handleFileTreeUpdate);
 
   const [workingDir, setWorkingDir] = useState('');
   const [folderConnected, setFolderConnected] = useState(false);
   const [folderInfo, setFolderInfo] = useState(null);
-  const folderInfoRef = useRef(null);  // ref to avoid stale closure in watchdog callback
+  // folderInfoRef declared above, near top of component
   const [folderError, setFolderError] = useState('');
   const [fileTree, setFileTree] = useState([]);
   const [previewData, setPreviewData] = useState(null);
@@ -405,6 +675,7 @@ export default function App() {
           sendMessage={sendMessage}
           cancelAgent={cancelAgent}
           agentSettings={agentSettings}
+          sandboxStatus={sandboxStatus}
         />
       </main>
 
@@ -511,6 +782,7 @@ export default function App() {
         <FolderBrowserModal
           onSelect={handleConnectFolder}
           onClose={() => setShowFolderBrowser(false)}
+          initialPath={workingDir || ''}
         />
       )}
     </div>
@@ -520,7 +792,7 @@ export default function App() {
 
 // ──────────────────── Chat Panel Component ────────────────────
 
-function ChatPanel({ messages, isThinking, isStreaming, connected, folderConnected, workingDir, sendMessage, cancelAgent }) {
+function ChatPanel({ messages, isThinking, isStreaming, connected, folderConnected, workingDir, sendMessage, cancelAgent, sandboxStatus }) {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef(null);
   const textareaRef = useRef(null);
@@ -560,6 +832,13 @@ function ChatPanel({ messages, isThinking, isStreaming, connected, folderConnect
           {connected ? 'Connected' : 'Reconnecting...'}
         </div>
       </div>
+
+      {/* Sandbox status toast */}
+      {sandboxStatus && (
+        <div className={`sandbox-status-bar ${sandboxStatus.state}`}>
+          <span>{sandboxStatus.message}</span>
+        </div>
+      )}
 
       <div className="chat-messages">
         {messages.length === 0 && !isThinking && (
@@ -602,88 +881,64 @@ function ChatPanel({ messages, isThinking, isStreaming, connected, folderConnect
           </div>
         )}
 
-        {messages.map((msg) => {
-          if (msg.role === 'user') {
-            return (
-              <div key={msg.id} className="msg msg-user">
-                <div className="msg-bubble">{msg.content}</div>
-              </div>
-            );
-          }
-
-          if (msg.role === 'assistant') {
-            return (
-              <div key={msg.id} className="msg msg-assistant">
-                <div className="msg-bubble">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
+        {/* Group messages: tool_call/tool_result pairs → ThinkingBlock */}
+        {(() => {
+          const groups = [];
+          let i = 0;
+          while (i < messages.length) {
+            const msg = messages[i];
+            if (msg.role === 'tool_call' || msg.role === 'tool_result') {
+              // Collect all consecutive tool messages into one group
+              const toolMsgs = [];
+              while (i < messages.length &&
+                (messages[i].role === 'tool_call' || messages[i].role === 'tool_result')) {
+                toolMsgs.push(messages[i]);
+                i++;
+              }
+              // Next message (if any) — if it's assistant text, block is done and should auto-collapse
+              const nextIsAssistant = i < messages.length && messages[i].role === 'assistant';
+              groups.push(
+                <ThinkingBlock
+                  key={toolMsgs[0].id}
+                  messages={toolMsgs}
+                  isLive={!nextIsAssistant && isThinking}
+                />
+              );
+            } else if (msg.role === 'user') {
+              groups.push(
+                <div key={msg.id} className="msg msg-user">
+                  <div className="msg-bubble">{msg.content}</div>
+                </div>
+              );
+              i++;
+            } else if (msg.role === 'assistant') {
+              groups.push(
+                <div key={msg.id} className="msg msg-assistant">
+                  <div className="msg-bubble">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                      {msg.content}
+                    </ReactMarkdown>
+                    {msg.streaming && <span className="streaming-cursor" />}
+                  </div>
+                </div>
+              );
+              i++;
+            } else if (msg.role === 'error') {
+              groups.push(
+                <div key={msg.id} className="msg msg-error">
+                  <div className="msg-bubble">
+                    <IconAlert style={{ marginRight: 6, verticalAlign: 'middle' }} />
                     {msg.content}
-                  </ReactMarkdown>
-                  {msg.streaming && (
-                    <span className="streaming-cursor" />
-                  )}
-                </div>
-              </div>
-            );
-          }
-
-          if (msg.role === 'tool_call') {
-            return (
-              <div key={msg.id} className="msg msg-tool">
-                <div className="tool-card">
-                  <div className="tool-card-header">
-                    <span className="tool-icon">
-                      {msg.tool_name === 'shell_exec' ? <IconTerminal /> :
-                        msg.tool_name.includes('search') ? <IconSearch /> : <IconFile />}
-                    </span>
-                    <span className="tool-name">{msg.tool_name}</span>
-                    <span className="tool-status-badge running">
-                      <IconLoader /> Running
-                    </span>
-                  </div>
-                  <div className="tool-card-body">
-                    {msg.tool_name === 'shell_exec'
-                      ? `$ ${msg.arguments?.command || ''}`
-                      : JSON.stringify(msg.arguments, null, 2)}
                   </div>
                 </div>
-              </div>
-            );
+              );
+              i++;
+            } else {
+              i++;
+            }
           }
-
-          if (msg.role === 'tool_result') {
-            return (
-              <div key={msg.id} className="msg msg-tool">
-                <div className={`tool-card ${msg.is_error ? 'tool-error' : 'tool-success'}`}>
-                  <div className="tool-card-header">
-                    <span className="tool-icon">
-                      {msg.is_error ? <IconX /> : <IconCheck />}
-                    </span>
-                    <span className="tool-name">{msg.tool_name}</span>
-                    <span className={`tool-status-badge ${msg.is_error ? 'failed' : 'done'}`}>
-                      {msg.is_error ? 'Failed' : 'Done'}
-                    </span>
-                  </div>
-                  <div className={`tool-card-body ${msg.is_error ? 'error' : ''}`}>
-                    {msg.result}
-                  </div>
-                </div>
-              </div>
-            );
-          }
-
-          if (msg.role === 'error') {
-            return (
-              <div key={msg.id} className="msg msg-error">
-                <div className="msg-bubble">
-                  <IconAlert style={{ marginRight: 6, verticalAlign: 'middle' }} />
-                  {msg.content}
-                </div>
-              </div>
-            );
-          }
-
-          return null;
-        })}
+          return groups;
+        })()}
 
         {isThinking && (
           <div className="thinking-indicator">
@@ -734,7 +989,7 @@ function ChatPanel({ messages, isThinking, isStreaming, connected, folderConnect
 
 // ──────────────────── Folder Browser Modal ────────────────────
 
-function FolderBrowserModal({ onSelect, onClose }) {
+function FolderBrowserModal({ onSelect, onClose, initialPath }) {
   const [currentPath, setCurrentPath] = useState('');
   const [items, setItems] = useState([]);
   const [drives, setDrives] = useState([]);
@@ -742,19 +997,7 @@ function FolderBrowserModal({ onSelect, onClose }) {
   const [manualPath, setManualPath] = useState('');
   const [showDrives, setShowDrives] = useState(true);
 
-  // Load drives on mount
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await getDrives();
-        setDrives(res.drives || []);
-        setLoading(false);
-      } catch {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
+  // navigateTo MUST be defined before useEffect (const is not hoisted)
   const navigateTo = async (path) => {
     setLoading(true);
     try {
@@ -764,12 +1007,60 @@ function FolderBrowserModal({ onSelect, onClose }) {
         setCurrentPath(res.current_path || path);
         setManualPath(res.current_path || path);
         setShowDrives(false);
+        localStorage.setItem('cortex_last_folder', res.current_path || path);
+      } else {
+        // Bad path — clear and show drives
+        localStorage.removeItem('cortex_last_folder');
+        const dRes = await getDrives();
+        setDrives(dRes.drives || []);
+        setShowDrives(true);
       }
     } catch (e) {
       console.error('Browse failed:', e);
+      localStorage.removeItem('cortex_last_folder');
+      try {
+        const dRes = await getDrives();
+        setDrives(dRes.drives || []);
+        setShowDrives(true);
+      } catch { /* ignore */ }
     }
     setLoading(false);
   };
+
+  // On mount: start at initialPath's parent (if connected), else fetch home dir
+  useEffect(() => {
+    (async () => {
+      try {
+        let startPath = '';
+        if (initialPath) {
+          // Navigate to parent of connected folder so it's visible + selectable
+          const parts = initialPath.replace(/\\/g, '/').split('/').filter(Boolean);
+          if (parts.length > 1) {
+            parts.pop();
+            const parent = parts.join('/');
+            startPath = parent.includes(':') ? parent + '/' : '/' + parent;
+          } else {
+            startPath = initialPath;
+          }
+        } else {
+          // Default: user's home directory
+          const res = await getCwd();
+          startPath = res.path || '';
+        }
+
+        if (startPath) {
+          await navigateTo(startPath);
+        } else {
+          const res = await getDrives();
+          setDrives(res.drives || []);
+          setLoading(false);
+        }
+      } catch {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
 
   const goUp = () => {
     if (!currentPath) return;

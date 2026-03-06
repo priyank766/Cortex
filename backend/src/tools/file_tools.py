@@ -121,6 +121,16 @@ class FileWriteTool(Tool):
             content = arguments["content"]
             append = arguments.get("append", False)
 
+            # Capture old content before write (for diff view)
+            old_content = None
+            if not append and filepath.exists():
+                try:
+                    old_text = filepath.read_text(encoding="utf-8")
+                    if len(old_text) <= 10000:  # Only diff small files
+                        old_content = old_text
+                except (UnicodeDecodeError, OSError):
+                    pass  # Binary file or unreadable — skip diff
+
             filepath.parent.mkdir(parents=True, exist_ok=True)
 
             mode = "a" if append else "w"
@@ -128,14 +138,20 @@ class FileWriteTool(Tool):
                 open(filepath, mode, encoding="utf-8").write(content)
 
             action = "appended to" if append else "written to"
+            metadata = {
+                "path": str(filepath),
+                "action": "append" if append else "write",
+                "size": len(content),
+                "event": "file_changed",
+            }
+            # Include diff data if we captured old content
+            if old_content is not None:
+                metadata["old_content"] = old_content
+                metadata["new_content"] = content
+
             return ToolResult(
                 output=f"Successfully {action} {arguments['path']} ({len(content)} chars)",
-                metadata={
-                    "path": str(filepath),
-                    "action": "append" if append else "write",
-                    "size": len(content),
-                    "event": "file_changed",
-                },
+                metadata=metadata,
             )
         except PermissionError as e:
             return ToolResult(output=str(e), is_error=True)

@@ -5,6 +5,7 @@ import asyncio
 import json
 import logging
 import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from .tools.web_search_tool import WebSearchTool
 from .agent.loop import AgentLoop
 from .agent.context import AgentContext
 from . import database as db
+from .sandbox import is_docker_available, ensure_container, stop_container, reset_container, SANDBOX_IMAGE, CONTAINER_PREFIX
 
 # ──────────────────── Logging ────────────────────
 logging.basicConfig(
@@ -66,6 +68,35 @@ active_agents: dict[str, AgentLoop] = {}
 @app.on_event("startup")
 async def startup():
     await db.init_db()
+    # Docker sandbox availability check — shows in backend logs on boot
+    if is_docker_available():
+        logger.info(f"--------Docker sandbox: READY (image: {SANDBOX_IMAGE})--------\n")
+    else:
+        logger.warning("--------Docker sandbox: UNAVAILABLE — shell commands will run on host--------\n")
+
+
+@app.on_event("shutdown")
+async def shutdown():
+    """Stop all running sandbox containers on server shutdown.
+    --rm flag auto-removes them, so next session starts with a clean slate.
+    """
+    if not is_docker_available():
+        return
+    result = await asyncio.to_thread(
+        subprocess.run,
+        ["docker", "ps", "-q", "--filter", f"name={CONTAINER_PREFIX}"],
+        capture_output=True, text=True,
+    )
+    container_ids = [c for c in result.stdout.strip().split("\n") if c]
+    if container_ids:
+        logger.info(f"---------- Stopping {len(container_ids)} sandbox container(s) on shutdown...----------")
+        for cid in container_ids:
+            await asyncio.to_thread(
+                subprocess.run,
+                ["docker", "stop", cid],
+                capture_output=True, text=True,
+            )
+        logger.info("----------All sandbox containers stopped.----------")
 
 
 # ──────────────────── REST Endpoints ────────────────────
@@ -118,6 +149,12 @@ async def list_drives():
         return {"drives": drives}
     else:
         return {"drives": [{"name": "/", "path": "/"}]}
+
+
+@app.get("/api/folder/cwd")
+async def get_cwd():
+    """Return parent of the backend's cwd as the default folder browser start (Co-Work dir)."""
+    return {"path": str(Path(os.getcwd()).parent.resolve())}
 
 
 @app.post("/api/folder/select")
@@ -248,6 +285,7 @@ async def websocket_chat(ws: WebSocket):
     agent_context: AgentContext | None = None
     agent_loop: AgentLoop | None = None
     conversation_id: str | None = None
+    working_dir: str | None = None
     fs_observer: Observer | None = None
     # Per-session settings (updated via settings_update event from frontend)
     session_settings: dict[str, Any] = {
@@ -357,6 +395,10 @@ async def websocket_chat(ws: WebSocket):
                 if agent_context is None or agent_context.working_directory != working_dir:
                     agent_context = AgentContext(working_directory=working_dir)
                     start_file_watcher(working_dir)
+                    # Pre-warm Docker container in background so LLM shell calls run instantly
+                    if is_docker_available():
+                        logger.info(f"Pre-warming sandbox container for: {working_dir}")
+                        asyncio.create_task(ensure_container(working_dir))
 
                 # Create LLM provider and agent loop
                 llm = GeminiProvider(
@@ -368,7 +410,9 @@ async def websocket_chat(ws: WebSocket):
                     tool_registry=tool_registry,
                     context=agent_context,
                     save_message_callback=save_msg,
-                    auto_approve=session_settings.get("auto_approve", False),
+                    # Auto-approve when Docker sandbox is active (already isolated).
+                    # User can override via Settings toggle.
+                    auto_approve=session_settings.get("auto_approve") or is_docker_available(),
                     max_iterations=session_settings.get("max_iterations") or None,
                 )
                 active_agents[str(session_id)] = agent_loop
@@ -406,9 +450,15 @@ async def websocket_chat(ws: WebSocket):
         if fs_observer and fs_observer.is_alive():
             fs_observer.stop()
             fs_observer.join()
+        # Reset sandbox (clean temp/cache) — container stays alive for fast reuse
+        if working_dir and is_docker_available():
+            logger.info(f"Resetting sandbox for: {working_dir}")
+            asyncio.create_task(reset_container(working_dir))
     except Exception as e:
         logger.exception("WebSocket error")
         active_agents.pop(str(session_id), None)
         if fs_observer and fs_observer.is_alive():
             fs_observer.stop()
             fs_observer.join()
+        if working_dir and is_docker_available():
+            asyncio.create_task(reset_container(working_dir))

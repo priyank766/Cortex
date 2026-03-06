@@ -45,10 +45,21 @@ class ShellExecuteTool(Tool):
 
         # Try Docker sandbox first
         if is_docker_available():
+            # Emit status so user sees sandbox lifecycle in chat
+            if context.event_callback:
+                await context.event_callback("sandbox_status", {
+                    "message": "🐳 Checking sandbox container...",
+                    "state": "checking",
+                })
             return await self._exec_docker(command, timeout, context)
 
         # Fallback: host execution
         logger.info("Docker unavailable — executing on host")
+        if context.event_callback:
+            await context.event_callback("sandbox_status", {
+                "message": " Docker unavailable — running on host",
+                "state": "host",
+            })
         return await self._exec_host(command, timeout, context)
 
     async def _exec_docker(self, command: str, timeout: int, context: ToolContext) -> ToolResult:
@@ -56,7 +67,19 @@ class ShellExecuteTool(Tool):
         container = await ensure_container(context.working_directory)
         if container is None:
             logger.warning("Could not start Docker container — falling back to host")
+            if context.event_callback:
+                await context.event_callback("sandbox_status", {
+                    "message": " Sandbox start failed — running on host",
+                    "state": "host",
+                })
             return await self._exec_host(command, timeout, context)
+
+        if context.event_callback:
+            await context.event_callback("sandbox_status", {
+                "message": f" Sandbox ready — {container}",
+                "state": "ready",
+                "container": container,
+            })
 
         returncode, stdout, stderr = await exec_in_container(container, command, timeout)
 
