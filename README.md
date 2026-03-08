@@ -6,15 +6,16 @@ Cortex is an open-source agent workspace built for operating inside a real proje
 
 ### Workspace and analysis flow
 
-![Cortex workspace analysis](./Screenshot%202026-03-06%20111616.png)
+<img width="1916" height="1079" alt="Screenshot 2026-03-06 111616" src="https://github.com/user-attachments/assets/2becef71-d4b7-4a30-9eee-32efbf0b5369" />
 
 ### Tool execution and artifact creation
 
-![Cortex tool execution](./Screenshot%202026-03-06%20111723.png)
+<img width="1919" height="1079" alt="Screenshot 2026-03-06 111723" src="https://github.com/user-attachments/assets/276b00dc-54b6-4812-bed0-14520045b5b9" />
 
 ### File update workflow
 
-![Cortex file update workflow](./Screenshot%202026-03-06%20112045.png)
+<img width="1913" height="1079" alt="Screenshot 2026-03-06 112045" src="https://github.com/user-attachments/assets/8c463d84-0c7b-4549-a427-0b72037f6ddf" />
+
 
 ## Core Capabilities
 
