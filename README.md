@@ -111,32 +111,6 @@ graph TB
     API -->|streamed results| WSClient
 ```
 
-## Important Backend Files
-
-- [backend/src/main.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/main.py): FastAPI app setup, REST endpoints, WebSocket entrypoint, connection lifecycle, folder browsing, conversation APIs, and file preview support.
-- [backend/src/agent/loop.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/agent/loop.py): core ReAct loop that sends messages to the model, handles tool calls, requests approval, executes tools, and streams results back to the frontend.
-- [backend/src/agent/context.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/agent/context.py): conversation memory, progress steps, tracked file changes, and working-directory-bound state.
-- [backend/src/llm/provider.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/llm/provider.py): Gemini integration, tool-calling orchestration, and model-facing prompt behavior.
-- [backend/src/tools/base.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/tools/base.py): tool abstraction, registry, and shared execution context.
-- [backend/src/tools/file_tools.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/tools/file_tools.py): folder-scoped file read, write, list, and search operations.
-- [backend/src/tools/shell_tool.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/tools/shell_tool.py): shell execution tool with approval gating and Docker routing.
-- [backend/src/tools/web_search_tool.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/tools/web_search_tool.py): web search capability for non-local information needs.
-- [backend/src/sandbox/__init__.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/sandbox/__init__.py): Docker availability checks, container creation and reuse, cleanup, and command execution.
-- [backend/src/database.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/database.py): SQLite persistence for conversation history.
-- [backend/src/models/schemas.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/models/schemas.py): request and response schema definitions.
-- [backend/src/config.py](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/src/config.py): environment-backed runtime configuration.
-- [backend/Dockerfile.sandbox](/C:/Users/Priyank/Documents/CODE/Co-Work/backend/Dockerfile.sandbox): Docker image used for sandboxed shell execution.
-
-## Important Frontend Files
-
-- [frontend/src/App.jsx](/C:/Users/Priyank/Documents/CODE/Co-Work/frontend/src/App.jsx): main workspace UI, layout, markdown rendering, file tree, progress sidebar, artifacts, folder browser, settings, and preview flows.
-- [frontend/src/hooks/useWebSocket.js](/C:/Users/Priyank/Documents/CODE/Co-Work/frontend/src/hooks/useWebSocket.js): WebSocket lifecycle, event handling, optimistic user message updates, approvals, cancellation, and streaming state.
-- [frontend/src/utils/api.js](/C:/Users/Priyank/Documents/CODE/Co-Work/frontend/src/utils/api.js): REST helpers for folder selection, browsing, previews, and conversation history.
-- [frontend/src/index.css](/C:/Users/Priyank/Documents/CODE/Co-Work/frontend/src/index.css): design system and component styling for the full workspace.
-- [frontend/src/main.jsx](/C:/Users/Priyank/Documents/CODE/Co-Work/frontend/src/main.jsx): React app bootstrap.
-- [frontend/package.json](/C:/Users/Priyank/Documents/CODE/Co-Work/frontend/package.json): frontend dependencies and scripts.
-- [frontend/vite.config.js](/C:/Users/Priyank/Documents/CODE/Co-Work/frontend/vite.config.js): Vite development and build configuration.
-
 ## Backend APIs
 
 ### REST Endpoints
