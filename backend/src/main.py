@@ -18,6 +18,7 @@ from watchdog.events import FileSystemEventHandler
 
 from .config import settings
 from .llm.provider import GeminiProvider
+from .llm.ollama_provider import OllamaProvider
 from .tools.base import ToolRegistry, ToolContext
 from .tools.file_tools import FileReadTool, FileWriteTool, FileListTool, FileSearchTool
 from .tools.shell_tool import ShellExecuteTool
@@ -401,10 +402,16 @@ async def websocket_chat(ws: WebSocket):
                         asyncio.create_task(ensure_container(working_dir))
 
                 # Create LLM provider and agent loop
-                llm = GeminiProvider(
-                    model_override=session_settings.get("model") or None,
-                    custom_instructions=session_settings.get("custom_instructions") or "",
-                )
+                if settings.LLM_PROVIDER.lower() == "ollama":
+                    llm = OllamaProvider(
+                        model_override=session_settings.get("model") or None,
+                        custom_instructions=session_settings.get("custom_instructions") or "",
+                    )
+                else:
+                    llm = GeminiProvider(
+                        model_override=session_settings.get("model") or None,
+                        custom_instructions=session_settings.get("custom_instructions") or "",
+                    )
                 agent_loop = AgentLoop(
                     llm=llm,
                     tool_registry=tool_registry,

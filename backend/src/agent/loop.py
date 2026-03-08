@@ -7,7 +7,6 @@ import logging
 from typing import Any, Callable, Awaitable
 
 from ..config import settings
-from ..llm.provider import GeminiProvider
 from ..tools.base import ToolRegistry, ToolContext, ToolResult
 from .context import AgentContext
 
@@ -30,7 +29,7 @@ class AgentLoop:
 
     def __init__(
         self,
-        llm: GeminiProvider,
+        llm: Any,
         tool_registry: ToolRegistry,
         context: AgentContext,
         save_message_callback: Callable | None = None,
