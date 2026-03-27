@@ -76,7 +76,7 @@ graph TB
         API[REST and WebSocket API]
         Agent[Agent Loop]
         Context[Agent Context]
-        LLM[Gemini Provider]
+        LLM[Gemini Provider/ Ollama Support ]
         Tools[Tool Registry]
         DB[(SQLite Conversations)]
         Sandbox[Docker Sandbox Manager]
