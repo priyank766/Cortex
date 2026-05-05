@@ -2,6 +2,8 @@
 
 Cortex is an open-source agent workspace built for operating inside a real project folder instead of stopping at chat. It combines a React frontend, a FastAPI backend, scoped file access, persistent conversation state, and sandboxed shell execution so the agent can inspect files, take actions, and surface everything it does.
 
+---
+
 ## Screenshots
 
 ### Workspace and analysis flow
@@ -16,6 +18,7 @@ Cortex is an open-source agent workspace built for operating inside a real proje
 
 <img width="1913" height="1079" alt="Screenshot 2026-03-06 112045" src="https://github.com/user-attachments/assets/8c463d84-0c7b-4549-a427-0b72037f6ddf" />
 
+---
 
 ## Core Capabilities
 
